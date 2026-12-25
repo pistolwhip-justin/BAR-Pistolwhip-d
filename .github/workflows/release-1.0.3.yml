@@ -1,0 +1,122 @@
+name: Release Bar Pistolwhip'd 1.0.3 APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: bar-pistolwhipd-1.0.3
+  cancel-in-progress: false
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Guard immutable release
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.3 --repo "$GH_REPO" --json assets > assets.json 2>/dev/null; then
+            if jq -e '.assets[] | select(.name == "Bar Pistolwhip'"'"'d 1.0.3.apk")' assets.json >/dev/null; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "Release already has the expected APK; leaving it unchanged."
+              exit 0
+            fi
+            echo "::error::v1.0.3 exists without the expected APK; refusing to alter it."
+            exit 1
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+      - name: Checkout release repository
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - name: Checkout pinned upstream source
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: PatrykMis/BAR
+          ref: 4b6a49ab3e53e1862bd49f07ac4007c1cba8af5e
+          path: upstream/BAR
+          persist-credentials: false
+      - name: Apply notification Stop-action patch
+        if: steps.guard.outputs.skip != 'true'
+        run: python3 scripts/apply-notification-stop-patch.py
+      - name: Apply Bar Pistolwhip'd branding and version
+        if: steps.guard.outputs.skip != 'true'
+        run: python3 scripts/apply-bar-pistolwhipd-branding.py
+      - name: Verify product name, version, and Stop action
+        if: steps.guard.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find upstream/BAR/app/src/main/res -path '*/values*/strings.xml' | wc -l)" -ge 1
+          while IFS= read -r file; do
+            grep -Fq "<string name=\"app_name\">Bar Pistolwhip'd</string>" "$file"
+            grep -Fq "<string name=\"app_name_full\">Bar Pistolwhip'd</string>" "$file"
+            if grep -Fq 'Bar Released' "$file"; then
+              echo "::error::Old product branding remains in $file"
+              exit 1
+            fi
+          done < <(find upstream/BAR/app/src/main/res -path '*/values*/strings.xml' -type f)
+          grep -q 'versionCode = 4' upstream/BAR/app/build.gradle.kts
+          grep -q 'versionName = "1.0.3"' upstream/BAR/app/build.gradle.kts
+          grep -q 'notification_action_stop' upstream/BAR/app/src/main/res/values/strings.xml
+      - name: Set up JDK 25
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+          cache-dependency-path: upstream/BAR/gradle/wrapper/gradle-wrapper.properties
+      - name: Build and run upstream checks
+        if: steps.guard.outputs.skip != 'true'
+        working-directory: upstream/BAR
+        run: ./gradlew build --no-daemon
+      - name: Verify APK and calculate checksum
+        if: steps.guard.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="upstream/BAR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          mkdir -p release
+          cp "$APK" "release/Bar Pistolwhip'd 1.0.3.apk"
+          sha256sum "release/Bar Pistolwhip'd 1.0.3.apk" | tee "release/Bar Pistolwhip'd 1.0.3.apk.sha256"
+      - name: Write release notes
+        if: steps.guard.outputs.skip != 'true'
+        shell: bash
+        run: |
+          cat > release-notes.md <<'NOTES'
+          ## Bar Pistolwhip'd 1.0.3
+
+          This release applies the derivative's requested product branding throughout the Android app's user-facing name resources and release documentation.
+
+          - App/system display name: **Bar Pistolwhip'd**.
+          - Retains the notification Stop action physically validated in the prior test release.
+          - Version: 1.0.3 (versionCode 4).
+          - Application ID remains `com.patrykmis.bar.debug` to preserve Android's existing install identity.
+          - Based on upstream [BAR](https://github.com/PatrykMis/BAR) commit [4b6a49ab3e53e1862bd49f07ac4007c1cba8af5e](https://github.com/PatrykMis/BAR/commit/4b6a49ab3e53e1862bd49f07ac4007c1cba8af5e); original attribution and GPL-3.0-only license notices are preserved.
+          - Debug/sideloading APK signed with Gradle's debug key; not a production or Play Store build.
+          - Minimum Android version: Android 13 (API 33).
+          - SHA-256 checksum is included.
+
+          Device validation still required: confirm the app name in installer, Settings > Apps, launcher/home screen, and app drawer; then regression-test Start, Pause, Resume, Stop, microphone release, and saved-file creation.
+          NOTES
+      - name: Publish immutable GitHub Release
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          gh release create v1.0.3 "release/Bar Pistolwhip'd 1.0.3.apk" "release/Bar Pistolwhip'd 1.0.3.apk.sha256" \
+            --repo "$GH_REPO" --target "$SOURCE_SHA" \
+            --title "Bar Pistolwhip'd 1.0.3" --notes-file release-notes.md
