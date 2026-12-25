@@ -1,4 +1,4 @@
-name: Release Bar Released 1.0.2 APK
+name: Release Bar Pistolwhip'd 1.0.2 APK
 on:
   workflow_dispatch:
   push:
@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view v1.0.2 --repo "$GH_REPO" --json assets > assets.json 2>/dev/null; then
-            if jq -e '.assets[] | select(.name == "Bar-Released-1.0.2-debug.apk")' assets.json >/dev/null; then
+            if jq -e '.assets[] | select(.name == "Bar Pistolwhip'd 1.0.2.apk")' assets.json >/dev/null; then
               echo "skip=true" >> "$GITHUB_OUTPUT"
               echo "Release already has the expected APK; leaving it unchanged."
               exit 0
@@ -45,17 +45,17 @@ jobs:
       - name: Apply notification Stop-action patch
         if: steps.guard.outputs.skip != 'true'
         run: python3 scripts/apply-notification-stop-patch.py
-      - name: Apply Bar Released branding and version
+      - name: Apply Bar Pistolwhip'd branding and version
         if: steps.guard.outputs.skip != 'true'
-        run: python3 scripts/apply-bar-released-branding.py
+        run: python3 scripts/apply-bar-pistolwhipd-branding.py
       - name: Verify app name and version metadata
         if: steps.guard.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
           for file in upstream/BAR/app/src/main/res/values*/strings.xml; do
-            grep -q '<string name="app_name">Bar Released</string>' "$file"
-            grep -q '<string name="app_name_full">Bar Released</string>' "$file"
+            grep -q '<string name="app_name">Bar Pistolwhip'd</string>' "$file"
+            grep -q '<string name="app_name_full">Bar Pistolwhip'd</string>' "$file"
           done
           grep -q 'versionCode = 3' upstream/BAR/app/build.gradle.kts
           grep -q 'versionName = "1.0.2"' upstream/BAR/app/build.gradle.kts
@@ -79,17 +79,17 @@ jobs:
           APK="upstream/BAR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           mkdir -p release
-          cp "$APK" release/Bar-Released-1.0.2-debug.apk
-          sha256sum release/Bar-Released-1.0.2-debug.apk | tee release/Bar-Released-1.0.2-debug.apk.sha256
+          cp "$APK" release/Bar Pistolwhip'd 1.0.2.apk
+          sha256sum release/Bar Pistolwhip'd 1.0.2.apk | tee release/Bar Pistolwhip'd 1.0.2.apk.sha256
       - name: Write release notes
         if: steps.guard.outputs.skip != 'true'
         run: |
           cat > release-notes.md <<'NOTES'
-          ## Bar Released 1.0.2 — app rename
+          ## Bar Pistolwhip'd 1.0.2 — app rename
 
           Based on upstream [BAR](https://github.com/PatrykMis/BAR) commit [4b6a49ab3e53e1862bd49f07ac4007c1cba8af5e](https://github.com/PatrykMis/BAR/commit/4b6a49ab3e53e1862bd49f07ac4007c1cba8af5e), with reproducible local patches maintained in this repository.
 
-          - Renames the displayed app name to **Bar Released** in all supported app-name resources and updates user-facing app-name references.
+          - Renames the displayed app name to **Bar Pistolwhip'd** in all supported app-name resources and updates user-facing app-name references.
           - Retains the notification Stop action validated in v1.0.1.
           - Keeps application ID `com.patrykmis.bar.debug`; version metadata is 1.0.2 (versionCode 3).
           - License: GPL-3.0-only; retain upstream copyright and license notices.
@@ -97,7 +97,7 @@ jobs:
           - Minimum Android version: Android 13 (API 33).
           - SHA-256 checksum included as a release asset.
 
-          CI build success does not verify physical-device behavior. On the target phone, confirm the launcher/settings name is Bar Released and briefly regress-test Start, Pause, Resume, Stop, microphone release, and saved-file creation.
+          CI build success does not verify physical-device behavior. On the target phone, confirm the launcher/settings name is Bar Pistolwhip'd and briefly regress-test Start, Pause, Resume, Stop, microphone release, and saved-file creation.
           NOTES
       - name: Publish versioned GitHub Release
         if: steps.guard.outputs.skip != 'true'
@@ -106,5 +106,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh release create v1.0.2 release/Bar-Released-1.0.2-debug.apk release/Bar-Released-1.0.2-debug.apk.sha256 \
-            --repo "$GH_REPO" --title "Bar Released 1.0.2 — app rename" --notes-file release-notes.md
+          gh release create v1.0.2 release/Bar Pistolwhip'd 1.0.2.apk release/Bar Pistolwhip'd 1.0.2.apk.sha256 \
+            --repo "$GH_REPO" --title "Bar Pistolwhip'd 1.0.2 — app rename" --notes-file release-notes.md
