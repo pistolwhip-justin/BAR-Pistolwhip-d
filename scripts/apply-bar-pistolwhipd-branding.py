@@ -5,6 +5,8 @@ import re
 
 ROOT = Path("upstream/BAR")
 NEW_NAME = "Bar Pistolwhip'd"
+# Android resources require an apostrophe escape in unquoted string text.
+XML_NAME = NEW_NAME.replace("'", "\\'")
 STRING_FILES = sorted((ROOT / "app/src/main/res").glob("values*/strings.xml"))
 if not STRING_FILES:
     raise SystemExit("No Android string resource files found.")
@@ -13,7 +15,7 @@ for path in STRING_FILES:
     source = path.read_text(encoding="utf-8")
     source, app_count = re.subn(
         r'<string name="app_name">.*?</string>',
-        f'<string name="app_name">{NEW_NAME}</string>',
+        f'<string name="app_name">{XML_NAME}</string>',
         source,
         count=1,
     )
@@ -34,8 +36,8 @@ for path in STRING_FILES:
     lines = []
     for line in source.splitlines(keepends=True):
         if 'name="pref_project_origin_desc"' not in line:
-            line = line.replace("BAR", NEW_NAME)
-            line = line.replace("Basic Audio Recorder", NEW_NAME)
+            line = line.replace("BAR", XML_NAME)
+            line = line.replace("Basic Audio Recorder", XML_NAME)
         lines.append(line)
     path.write_text("".join(lines), encoding="utf-8")
 
