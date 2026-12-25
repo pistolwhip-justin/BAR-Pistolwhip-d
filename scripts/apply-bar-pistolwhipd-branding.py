@@ -24,7 +24,7 @@ for path in STRING_FILES:
 
     source, full_count = re.subn(
         r'<string name="app_name_full">.*?</string>',
-        f'<string name="app_name_full">{NEW_NAME}</string>',
+        f'<string name="app_name_full">{XML_NAME}</string>',
         source,
         count=1,
     )
