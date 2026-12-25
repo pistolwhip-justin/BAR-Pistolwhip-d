@@ -56,7 +56,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(find upstream/BAR/app/src/main/res -path '*/values*/strings.xml' | wc -l)" -ge 1
-          EXPECTED_NAME="Bar Pistolwhip\\'d"
           while IFS= read -r file; do
             grep -Fq "<string name=\"app_name\">Bar Pistolwhip\'d</string>" "$file"
             grep -Fq "<string name=\"app_name_full\">Bar Pistolwhip\'d</string>" "$file"
