@@ -1,1 +1,1 @@
-Versioned GitHub Actions workflows build the pinned upstream recorder source, apply the Bar Released branding and project-specific fixes, and publish installable APKs to this repository's GitHub Releases.
+Versioned GitHub Actions workflows build the pinned upstream recorder source, apply the **Bar Pistolwhip'd** branding and project-specific fixes, run upstream checks, and publish installable APKs plus SHA-256 checksums to this repository's GitHub Releases. Each release has a dedicated immutable workflow.
